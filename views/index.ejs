@@ -6,7 +6,11 @@
   <title>Document</title>
 </head>
 <body>
-  <h1>ABOBAdasasdasd123123da</h1>
-  <h3><%= example %></h3>
+  <h1>Steam & FACEIT profile search</h1>
+  <form action="/submit" method="POST">
+    <label for="steamid">Your Steam profile link:</label>
+    <input type="text" id="steamlink" name="steamlink" required />
+    <button type="submit">Search</button>
+  </form>
 </body>
 </html>
