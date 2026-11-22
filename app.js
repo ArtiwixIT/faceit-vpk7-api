@@ -77,7 +77,15 @@ app.get("/faceit/:steamid", async (req, res) => {
     },
   );
   const data = await response.json();
-  res.json(data);
+  // res.json(data);
+  res.render("faceit", {
+    nickname: data.nickname,
+    avatarUrl: data.avatar,
+    country: data.country,
+    skillLevel: data.games?.cs2?.skill_level,
+    elo: data.games?.cs2?.faceit_elo,
+    region: data.games?.cs2?.region,
+  });
 });
 
 app.listen(port, () => {
