@@ -61,12 +61,15 @@ app.get("/steam/:steamid", async (req, res) => {
   });
 });
 
+
+
 app.get("/faceit/:steamid", async (req, res) => {
   const baseUrl = "https://open.faceit.com/data/v4";
   const steamid = req.params.steamid;
   console.log(steamid);
   const game = "cs2";
-  const response = await fetch(
+
+  const playerResponce = await fetch(
     `${baseUrl}/players?game=${game}&game_player_id=${steamid}`,
     {
       method: "GET",
@@ -76,15 +79,81 @@ app.get("/faceit/:steamid", async (req, res) => {
       },
     },
   );
-  const data = await response.json();
+  const player = await playerResponce.json();
+
+  const statsResponce = await fetch(
+    `${baseUrl}/players/${player.player_id}/stats/${game}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
+        Accept: "application/json",
+      },
+    }
+  );
+  const stats = await statsResponce.json();
+
+
+  const matchesResponce = await fetch(
+    `${baseUrl}/players/${player.player_id}/games/${game}/stats?limit=10`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
+        Accept: "application/json",
+      },
+    }
+  );
+  const matchesData = await matchesResponce.json();
+
+  let last10Wins = 0;
+  let last10Losses = 0;
+
+  const recentMatches = matchesData.items.map((item) => {
+    const s = item.stats;
+    const isWin = s["Result"] === "1";
+
+    if (isWin) {
+      last10Wins++;  
+    } else {
+      last10Losses++;
+    }
+
+    return {
+      isWin,
+      map: s["Map"].replace("de_", ""),
+      score: s["Score"].replace("/", ":"),
+      kills: s["Kills"],
+      assists: s["Assists"],
+      deaths: s["Deaths"],
+      headshots: s["Headshots %"],
+      date: new Date(s["Match Finished At"]).toLocaleDateString("ru-RU"),
+    };
+  });
+
   // res.json(data);
   res.render("faceit", {
-    nickname: data.nickname,
-    avatarUrl: data.avatar,
-    country: data.country,
-    skillLevel: data.games?.cs2?.skill_level,
-    elo: data.games?.cs2?.faceit_elo,
-    region: data.games?.cs2?.region,
+    nickname: player.nickname,
+    avatarUrl: player.avatar,
+    country: player.country,
+    skillLevel: player.games?.cs2?.skill_level,
+    elo: player.games?.cs2?.faceit_elo,
+    region: player.games?.cs2?.region,
+    verified: player.verified,
+    activatedAt: new Date(player.activated_at).toLocaleDateString("ru-RU"),
+
+    // исходные данные:
+    matches: stats.lifetime["Matches"],
+    wins: stats.lifetime["Wins"],
+    winRate: stats.lifetime["Win Rate %"],
+    kdRatio: stats.lifetime["Average K/D Ratio"],
+    winStreak: stats.lifetime["Current Win Streak"],
+    headshots: stats.lifetime["Average Headshots %"],
+
+    // матчи:
+    last10Wins,
+    last10Losses,
+    recentMatches,
   });
 });
 
