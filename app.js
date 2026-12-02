@@ -131,6 +131,57 @@ app.get("/faceit/:steamid", async (req, res) => {
     };
   });
 
+  let goodKdGames = 0;
+  let totalKills = 0;
+  let totalDeaths = 0;
+  let totalAssists = 0;
+  let totalRounds = 0;
+  const mapWins = {};
+
+  for (const item of matchesData.items) {
+    const s = item.stats;
+
+    const kd = Number(s["K/D Ratio"]);
+    const kills = Number(s["Kills"]);
+    const deaths = Number(s["Deaths"]);
+    const assists = Number(s["Assists"]);
+    const rounds = Number(s["Rounds"]);
+    const mapName = s["Map"].replace("de_", "");
+    const isWin = s["Result"] === "1";
+
+    if (kd >= 1) {
+      goodKdGames++;
+    }
+
+    totalKills += kills;
+    totalDeaths += deaths;
+    totalAssists += assists;
+    totalRounds += rounds;
+
+    if (isWin) {
+      if (!mapWins[mapName]) {
+        mapWins[mapName] = 0;
+      }
+      mapWins[mapName]++;
+    }
+  }
+
+  let bestMap = "Нет побед";
+  let maxWins = 0;
+
+  for (const map in mapWins) {
+    if (mapWins[map] > maxWins) {
+      maxWins = mapWins[map];
+      bestMap = `${map} (${maxWins} побед)`;
+    }
+  }
+
+  const matchesCount = matchesData.items.length;
+  const kdAboveOnePercent = Math.round((goodKdGames / matchesCount) * 100);
+  const kpr = (totalKills / totalRounds).toFixed(2);
+  const dpr = (totalDeaths / totalRounds).toFixed(2);
+  const kapr = ((totalKills + totalAssists) / totalRounds).toFixed(2); 
+
   // res.json(data);
   res.render("faceit", {
     nickname: player.nickname,
@@ -142,7 +193,6 @@ app.get("/faceit/:steamid", async (req, res) => {
     verified: player.verified,
     activatedAt: new Date(player.activated_at).toLocaleDateString("ru-RU"),
 
-    // исходные данные:
     matches: stats.lifetime["Matches"],
     wins: stats.lifetime["Wins"],
     winRate: stats.lifetime["Win Rate %"],
@@ -150,10 +200,15 @@ app.get("/faceit/:steamid", async (req, res) => {
     winStreak: stats.lifetime["Current Win Streak"],
     headshots: stats.lifetime["Average Headshots %"],
 
-    // матчи:
     last10Wins,
     last10Losses,
     recentMatches,
+
+    kdAboveOnePercent,
+    kpr,
+    dpr,
+    kapr,
+    bestMap,
   });
 });
 

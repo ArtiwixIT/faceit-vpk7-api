@@ -63,6 +63,37 @@
         font-weight: 600;
       }
 
+      .calculated-info {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 440px;
+        background-color: #ffffff;
+        padding: 16px 24px;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+
+      .calculated-info .stat-item {
+        font-weight: 600;
+        color: #111827;
+      }
+
+      .calculated-info .stat-item span {
+        font-weight: 400;
+        color: #4b5563;
+      }
+
+      .subtitle {
+        text-align: center;
+        font-size: 19px;
+        font-weight: 400;
+        color: #111827;
+        margin: 0px;
+        margin-bottom: 10px;
+      }
+
       .avatar {
         width: 124px;
         border-radius: 15px;
@@ -186,7 +217,7 @@
     </div>
 
     <div class="initial-info">
-      <h2 class="info-title">Information:</h2>
+      <h2 class="info-title">Информация:</h2>
       <p class="stat-item">Matches: <span><%= matches ?? "N/A" %></span></p>
       <p class="stat-item">
         Wins: <span><%= wins ?? "N/A" %></span> 
@@ -227,6 +258,27 @@
           </div>
         </div>
       <% }) %>
+    </div>
+
+    <div class="calculated-info">
+      <h2 class="info-title">Производные данные:</h2>
+      <p class="subtitle">(на основе 10 последних игр)</p>
+
+      <p class="stat-item">
+        Игры с K/D ≥ 1.0: <span><%= kdAboveOnePercent %>%</span>
+      </p>
+      <p class="stat-item">
+        KPR (убийств за раунд): <span><%= kpr %></span>
+      </p>
+      <p class="stat-item">
+        DPR (смертей за раунд): <span><%= dpr %></span>
+      </p>
+      <p class="stat-item">
+        KAPR (вклад в раундах): <span><%= kapr %></span>
+      </p>
+      <p class="stat-item">
+        Лучшая карта по победам: <span><%= bestMap %></span>
+      </p>
     </div>
   </body>
 </html>
