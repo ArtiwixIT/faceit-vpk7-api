@@ -3,16 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <link rel="stylesheet" type="text/css" href="/steam.css">
+  <title>Steam Stats</title>
 </head>
 <body>
-  <div>
-    <label>Avatar</label>
-    <img src=<%= avatarUrl %> alt="User Avatar">
+  <div class="container header">
+    <div>
+      <img class="avatar" src=<%= avatarUrl %> alt="User Avatar">
+    </div>
+    <div>
+      <p><%= nickname %></p>
+      <% if(variableData.realname) { %>
+        <p>Realname: <%= variableData.realname %></p>
+      <% } %>
+      <p>Date created: <%= dateCreated %></p>
+      <% if(variableData.friendAmount) { %>
+        <p>Friends: <%= variableData.friendAmount %></p>
+      <% } %>
+      <p>Games: <%= gameAmount %></p>
+    </div>
   </div>
-  <div>
-    <label>Nickname</label>
-    <p><%= nickname %> (<%= realname %>)</p>
+  <div class="container games">
+    <label>Recent games</label>
+    <p>Total: <%= recentTotal %></p>
+    <% recentGames.forEach((game) => { %>
+      <div>
+        <p> <%= game.name %></p>
+        <img class="icon" src="https://avatars.steamstatic.com/<%= game.img_icon_url %>_full.jpg">
+      </div>
+    <% }) %>
   </div>
 </body>
 </html>
