@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const app = express();
 const port = 3000;
 
@@ -10,6 +11,8 @@ const { saveFaceitCsv } = require("./faceitCharts");
 app.set("view engine", "ejs");
 app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
+
+app.use(express.static(path.join(__dirname, "styles")));
 
 app.get("/", (req, res) => {
   res.render("index");
@@ -49,17 +52,57 @@ app.get("/steam/:steamid", async (req, res) => {
   const steamid = req.params.steamid;
   const baseUrl =
     "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002";
-  const response = await fetch(
+  
+  const getBase = await fetch(
     `${baseUrl}/?key=${process.env.STEAM_API_KEY}&steamids=${steamid}`,
   );
-  const data = await response.json();
+  const baseData = await getBase.json();  
+  const player = baseData.response.players[0];
 
-  const player = data.response.players[0];
-  console.log(player);
+  const variableData = {};
+  let realname = player.realname;
+  const timeCreated = new Date(player.timecreated * 1000);
+  const dateCreated = timeCreated.toISOString().split("T")[0];
+  if(player.realname) {
+    variableData.realname = realname;
+  }
+
+  // friends amount
+  const friendsUrl = "https://api.steampowered.com/ISteamUser/GetFriendList/v0001";
+  const getFriends = await fetch(
+    `${friendsUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&relationship=friend`,
+  )
+  const friendsData = await getFriends.json();
+  console.log(friendsData);
+  let friendAmount;
+  if(Object.keys(friendsData).length != 0) variableData.friendAmount = friendsData.friendslist.friends.length;
+
+  // games amount
+  const gamesUrl = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001";
+  const getGames = await fetch(
+    `${gamesUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`
+  )
+  const gamesData = await getGames.json();
+  const gameAmount = gamesData.response.game_count;
+
+  // recent games
+  const recentUrl = "https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v0001";
+  const getRecent = await fetch(
+    `${recentUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`
+  )
+  const recentData = await getRecent.json();
+  const recentTotal = recentData.response.total_count;
+  const recentGames = recentData.response.games;
+
+
   res.render("steam", {
+    variableData: variableData,
     nickname: player.personaname,
-    realname: player.realname,
     avatarUrl: player.avatarfull,
+    dateCreated: dateCreated,
+    gameAmount: gameAmount,
+    recentTotal: recentTotal,
+    recentGames: recentGames,
   });
 });
 
@@ -68,7 +111,6 @@ app.get("/steam/:steamid", async (req, res) => {
 app.get("/faceit/:steamid", async (req, res) => {
   const baseUrl = "https://open.faceit.com/data/v4";
   const steamid = req.params.steamid;
-  console.log(steamid);
   const game = "cs2";
 
   const playerResponce = await fetch(

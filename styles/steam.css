@@ -1,0 +1,21 @@
+body {
+  background-color: navy;
+}
+
+.container {
+  background-color: white;
+  border-radius: 10px;
+  margin: 10px;
+  padding: 10px; 
+}
+
+.header {
+  display: flex;
+  justify-content: center;
+}
+
+.avatar {
+  border: 5px solid navy;
+  border-radius: 10px;
+  align-self: center;
+}
