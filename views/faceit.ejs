@@ -280,5 +280,20 @@
         Лучшая карта по победам: <span><%= bestMap %></span>
       </p>
     </div>
+
+    <div style="margin-top: 24px;">
+      <h3>Графики статистики (DataLens)</h3>
+      <% if (datalensUrl) { %>
+        <iframe 
+          src="<%= datalensUrl %>?_embedded=1" 
+          width="100%" 
+          height="550" 
+          frameborder="0">
+        </iframe>
+      <% } else { %>
+        <p>Ссылка на DataLens не добавлена в .env</p>
+      <% } %>
+    </div>
+
   </body>
 </html>

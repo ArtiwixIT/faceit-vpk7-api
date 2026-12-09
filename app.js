@@ -5,6 +5,8 @@ const port = 3000;
 const { loadEnvFile } = require("node:process");
 loadEnvFile("./.env");
 
+const { saveFaceitCsv } = require("./faceitCharts");
+
 app.set("view engine", "ejs");
 app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
@@ -182,7 +184,12 @@ app.get("/faceit/:steamid", async (req, res) => {
   const dpr = (totalDeaths / totalRounds).toFixed(2);
   const kapr = ((totalKills + totalAssists) / totalRounds).toFixed(2); 
 
-  // res.json(data);
+  saveFaceitCsv(
+    player.nickname,
+    player.games?.cs2?.faceit_elo,
+    matchesData.items
+  );
+
   res.render("faceit", {
     nickname: player.nickname,
     avatarUrl: player.avatar,
@@ -209,6 +216,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     dpr,
     kapr,
     bestMap,
+    datalensUrl: process.env.DATALENS_URL,
   });
 });
 
