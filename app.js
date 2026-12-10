@@ -6,11 +6,13 @@ const port = 3000;
 const { loadEnvFile } = require("node:process");
 loadEnvFile("./.env");
 
-const { saveFaceitCsv } = require("./faceitCharts");
+const { buildChartsData } = require("./faceitCharts");
 
 app.set("view engine", "ejs");
 app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static("public"));
+app.use("/chartjs", express.static(path.join(__dirname, "node_modules/chart.js/dist")));
 
 app.use(express.static(path.join(__dirname, "styles")));
 
@@ -137,6 +139,15 @@ app.get("/faceit/:steamid", async (req, res) => {
   );
   const stats = await statsResponce.json();
 
+  if (!player.player_id || !stats.lifetime) {
+    return res.send(`
+      <div style="font-family: sans-serif; padding: 40px; text-align: center;">
+        <h2>Профиль FACEIT или статистика по CS2 не найдены</h2>
+        <p>У этого аккаунта Steam нет привязанного профиля FACEIT либо ещё не сыграно ни одного матча в CS2.</p>
+        <a href="/">Вернуться назад</a>
+      </div>
+    `);
+  }
 
   const matchesResponce = await fetch(
     `${baseUrl}/players/${player.player_id}/games/${game}/stats?limit=10`,
@@ -226,11 +237,7 @@ app.get("/faceit/:steamid", async (req, res) => {
   const dpr = (totalDeaths / totalRounds).toFixed(2);
   const kapr = ((totalKills + totalAssists) / totalRounds).toFixed(2); 
 
-  saveFaceitCsv(
-    player.nickname,
-    player.games?.cs2?.faceit_elo,
-    matchesData.items
-  );
+  const chartsData = buildChartsData(matchesData.items);
 
   res.render("faceit", {
     nickname: player.nickname,
@@ -258,7 +265,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     dpr,
     kapr,
     bestMap,
-    datalensUrl: process.env.DATALENS_URL,
+    chartsData
   });
 });
 
