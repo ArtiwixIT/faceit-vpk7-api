@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" type="text/css" href="/steam.css">
   <title>Steam Stats</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <div class="container header">
@@ -12,7 +13,7 @@
       <img class="avatar" src=<%= avatarUrl %> alt="User Avatar">
     </div>
     <div>
-      <p><%= nickname %></p>
+      <h3><%= nickname %></h3>
       <% if(variableData.realname) { %>
         <p>Realname: <%= variableData.realname %></p>
       <% } %>
@@ -23,15 +24,88 @@
       <p>Games: <%= gameAmount %></p>
     </div>
   </div>
-  <div class="container games">
-    <label>Recent games</label>
-    <p>Total: <%= recentTotal %></p>
-    <% recentGames.forEach((game) => { %>
-      <div>
-        <p> <%= game.name %></p>
-        <img class="icon" src="https://avatars.steamstatic.com/<%= game.img_icon_url %>_full.jpg">
-      </div>
-    <% }) %>
+  <div class="container">
+    <label>Recent games: <%= recentTotal %></label>
+    <label>Time spent: <%= recentPlaytimeTotal %> hours</label>
+    <div class="games">
+      <% recentGames.forEach((game) => { %>
+        <div class="game">
+          <p> <%= game.name %></p>
+          <img class="icon" src="https://avatars.steamstatic.com/<%= game.img_icon_url %>_medium.jpg">
+          <p> <%= (game.playtime_2weeks/60).toFixed(1) %> hours</p>
+        </div>
+        <% }) %>
+    </div>
+  </div>
+  <div class="container">
+    <label>Recent playtime</label>
+  
+    <div class="chart-container">
+          <canvas id="pieChart"></canvas>
+    </div>
+
+    <script>
+        // Receive the objects passed from Express
+        const chartData = <%- JSON.stringify(chartData).replace(/</g, '\\u003c') %>;
+
+        // Extract labels and values from the objects
+        const labels = chartData.map(item => item.name);
+        const values = chartData.map(item => item.hours);
+
+        // Create the pie chart
+        const ctx = document.getElementById('pieChart');
+
+        new Chart(ctx, {
+            type: 'pie',
+
+            data: {
+                labels: labels,
+
+                datasets: [{
+                    label: 'Distribution',
+                    data: values,
+
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB',
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40'
+                    ],
+
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data
+                                    .reduce((sum, value) => sum + value, 0);
+
+                                const value = context.raw;
+                                const percentage = total
+                                    ? (value / total * 100).toFixed(1)
+                                    : '0.0';
+
+                                return `${context.label}: ${value} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
   </div>
 </body>
+
 </html>
