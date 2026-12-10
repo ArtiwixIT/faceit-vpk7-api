@@ -73,7 +73,6 @@ app.get("/steam/:steamid", async (req, res) => {
     `${friendsUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&relationship=friend`,
   )
   const friendsData = await getFriends.json();
-  console.log(friendsData);
   let friendAmount;
   if(Object.keys(friendsData).length != 0) variableData.friendAmount = friendsData.friendslist.friends.length;
 
@@ -91,9 +90,32 @@ app.get("/steam/:steamid", async (req, res) => {
     `${recentUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`
   )
   const recentData = await getRecent.json();
-  const recentTotal = recentData.response.total_count;
-  const recentGames = recentData.response.games;
-
+  console.log(recentData);
+  console.log(recentData.response);
+  console.log(Object.keys(recentData.response).length === 0);
+  let recentTotal;
+  let recentGames;
+  let recentPlaytimeTotal = 0;
+  let chartData;
+  if(Object.keys(recentData.response).length === 0) {
+    recentTotal = 0;
+    recentGames = [{ name: 'No activity', img_icon_url: 'abc' }];
+    chartData = { name: 'No activity', hours: 0 }
+  } else {
+    recentTotal = recentData.response.total_count;
+    recentGames = recentData.response.games;
+    console.log(recentGames);
+    recentGames.forEach((game) => {
+      recentPlaytimeTotal += game.playtime_2weeks;
+      //game.appid
+    });
+    chartData = recentGames.map((game) => ({
+      name: game.name,
+      hours: Number((game.playtime_2weeks / 60).toFixed(1)),
+    }));
+    //console.log(recentPieChart);
+    recentPlaytimeTotal = (recentPlaytimeTotal / 60).toFixed(1);
+  } 
 
   res.render("steam", {
     variableData: variableData,
@@ -103,6 +125,8 @@ app.get("/steam/:steamid", async (req, res) => {
     gameAmount: gameAmount,
     recentTotal: recentTotal,
     recentGames: recentGames,
+    recentPlaytimeTotal: recentPlaytimeTotal,
+    chartData: chartData,
   });
 });
 
