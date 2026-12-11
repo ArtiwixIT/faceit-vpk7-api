@@ -53,70 +53,110 @@ app.get("/steam/:steamid", async (req, res) => {
   const steamid = req.params.steamid;
   const baseUrl =
     "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002";
-  
+
   const getBase = await fetch(
     `${baseUrl}/?key=${process.env.STEAM_API_KEY}&steamids=${steamid}`,
   );
-  const baseData = await getBase.json();  
+  const baseData = await getBase.json();
   const player = baseData.response.players[0];
 
   const variableData = {};
   let realname = player.realname;
   const timeCreated = new Date(player.timecreated * 1000);
   const dateCreated = timeCreated.toISOString().split("T")[0];
-  if(player.realname) {
+  if (player.realname) {
     variableData.realname = realname;
   }
 
   // friends amount
-  const friendsUrl = "https://api.steampowered.com/ISteamUser/GetFriendList/v0001";
+  const friendsUrl =
+    "https://api.steampowered.com/ISteamUser/GetFriendList/v0001";
   const getFriends = await fetch(
     `${friendsUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&relationship=friend`,
-  )
+  );
   const friendsData = await getFriends.json();
   let friendAmount;
-  if(Object.keys(friendsData).length != 0) variableData.friendAmount = friendsData.friendslist.friends.length;
+  if (Object.keys(friendsData).length != 0)
+    variableData.friendAmount = friendsData.friendslist.friends.length;
 
   // games amount
-  const gamesUrl = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001";
+  const gamesUrl =
+    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001";
   const getGames = await fetch(
-    `${gamesUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`
-  )
+    `${gamesUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`,
+  );
   const gamesData = await getGames.json();
   const gameAmount = gamesData.response.game_count;
 
   // recent games
-  const recentUrl = "https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v0001";
+  const recentUrl =
+    "https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v0001";
   const getRecent = await fetch(
-    `${recentUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`
-  )
+    `${recentUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`,
+  );
   const recentData = await getRecent.json();
-  console.log(recentData);
-  console.log(recentData.response);
-  console.log(Object.keys(recentData.response).length === 0);
+
   let recentTotal;
   let recentGames;
   let recentPlaytimeTotal = 0;
   let chartData;
-  if(Object.keys(recentData.response).length === 0) {
+  let achiID = [];
+  let achievements;
+  if (Object.keys(recentData.response).length === 0) {
     recentTotal = 0;
-    recentGames = [{ name: 'No activity', img_icon_url: 'abc' }];
-    chartData = { name: 'No activity', hours: 0 }
+    recentGames = [{ name: "No activity", img_icon_url: "abc" }];
+    chartData = { name: "No activity", hours: 0 };
   } else {
     recentTotal = recentData.response.total_count;
     recentGames = recentData.response.games;
-    console.log(recentGames);
+    //console.log(recentGames);
     recentGames.forEach((game) => {
       recentPlaytimeTotal += game.playtime_2weeks;
+      achiID.push(game.appid);
       //game.appid
     });
+    //console.log(achiID);
     chartData = recentGames.map((game) => ({
       name: game.name,
       hours: Number((game.playtime_2weeks / 60).toFixed(1)),
     }));
     //console.log(recentPieChart);
     recentPlaytimeTotal = (recentPlaytimeTotal / 60).toFixed(1);
-  } 
+
+    achievements = await Promise.all(
+      achiID.map(async (achi) => {
+        const achiUrl =
+          "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v0001/";
+
+        const response = await fetch(
+          `${achiUrl}?appid=${achi}&key=${process.env.STEAM_API_KEY}&steamid=${steamid}`,
+        );
+
+        const data = await response.json();
+        const stats = data.playerstats;
+
+        console.log("App:", achi, "| Success:", stats.success);
+
+        if (stats.success !== true) {
+          return {
+            game: stats.gameName ?? `App ${achi}`,
+            unlocked: 0,
+            total: 0,
+          };
+        }
+
+        const achiArray = stats.achievements ?? [];
+
+        return {
+          game: stats.gameName,
+          unlocked: achiArray.filter((a) => a.achieved === 1).length,
+          total: achiArray.length,
+        };
+      }),
+    );
+
+    console.log(achievements);
+  }
 
   res.render("steam", {
     variableData: variableData,
@@ -128,10 +168,9 @@ app.get("/steam/:steamid", async (req, res) => {
     recentGames: recentGames,
     recentPlaytimeTotal: recentPlaytimeTotal,
     chartData: chartData,
+    achievements: achievements,
   });
 });
-
-
 
 app.get("/faceit/:steamid", async (req, res) => {
   const baseUrl = "https://open.faceit.com/data/v4";
@@ -158,7 +197,7 @@ app.get("/faceit/:steamid", async (req, res) => {
         Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
         Accept: "application/json",
       },
-    }
+    },
   );
   const stats = await statsResponce.json();
 
@@ -180,7 +219,7 @@ app.get("/faceit/:steamid", async (req, res) => {
         Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
         Accept: "application/json",
       },
-    }
+    },
   );
   const matchesData = await matchesResponce.json();
 
@@ -192,7 +231,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     const isWin = s["Result"] === "1";
 
     if (isWin) {
-      last10Wins++;  
+      last10Wins++;
     } else {
       last10Losses++;
     }
@@ -258,7 +297,7 @@ app.get("/faceit/:steamid", async (req, res) => {
   const kdAboveOnePercent = Math.round((goodKdGames / matchesCount) * 100);
   const kpr = (totalKills / totalRounds).toFixed(2);
   const dpr = (totalDeaths / totalRounds).toFixed(2);
-  const kapr = ((totalKills + totalAssists) / totalRounds).toFixed(2); 
+  const kapr = ((totalKills + totalAssists) / totalRounds).toFixed(2);
 
   const chartsData = buildChartsData(matchesData.items);
 
@@ -288,7 +327,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     dpr,
     kapr,
     bestMap,
-    chartsData
+    chartsData,
   });
 });
 
@@ -297,6 +336,3 @@ app.listen(port, () => {
 });
 
 // 76561198261011518
-
-//https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key=6E63339CF751E09F8510794037C4F23E&steamid=76561198261011518&include_appinfo=true&format=json
-//https://media.steampowered.com/steamcommunity/public/images/apps/70/95be6d131fc61f145797317ca437c9765f24b41c.jpg

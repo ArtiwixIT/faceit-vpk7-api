@@ -106,6 +106,76 @@
         });
     </script>
   </div>
+  <div class="container">
+    <label>Achievements in recent games</label>    
+    <div class="chart-scroll">
+        <div class="chart-container" id="chartContainer">
+            <canvas id="achievementsChart"></canvas>
+        </div>
+    </div>
+    <script>
+      const achievements = <%- JSON.stringify(achievements).replace(/</g, '\\u003c') %>;
+
+      const gameNames = achievements.map(item => item.game);
+      const unlocked = achievements.map(item => item.unlocked);
+      const locked = achievements.map(item => item.total - item.unlocked);
+
+      // Give each game enough vertical space
+      const chartContainer = document.getElementById('chartContainer');
+
+      chartContainer.style.height =
+          `${Math.max(250, achievements.length * 45 + 70)}px`;
+
+      new Chart(document.getElementById('achievementsChart'), {
+          type: 'bar',
+
+          data: {
+              labels: gameNames,
+              datasets: [
+                  {
+                      label: 'Unlocked',
+                      data: unlocked,
+                      backgroundColor: '#4CAF50'
+                  },
+                  {
+                      label: 'Locked',
+                      data: locked,
+                      backgroundColor: '#808080'
+                  }
+              ]
+          },
+
+          options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+
+              scales: {
+                  x: {
+                      stacked: true,
+                      beginAtZero: true,
+                      title: {
+                          display: true,
+                          text: 'Number of achievements'
+                      }
+                  },
+                  y: {
+                      stacked: true,
+                      ticks: {
+                          autoSkip: false
+                      }
+                  }
+              },
+
+              plugins: {
+                  legend: {
+                      position: 'top'
+                  }
+              }
+          }
+      });
+    </script>
+  </div>
 </body>
 
 </html>
