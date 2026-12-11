@@ -1,10 +1,15 @@
 const express = require("express");
 const path = require("path");
 const app = express();
-const port = 3000;
+const fs = require("fs");
+// const port = 3000;
 
-const { loadEnvFile } = require("node:process");
-loadEnvFile("./.env");
+if (fs.existsSync("./.env")) {
+  const { loadEnvFile } = require("node:process");
+  loadEnvFile("./.env");
+}
+
+const port = process.env.PORT || 3000;
 
 const { buildChartsData } = require("./faceitCharts");
 
