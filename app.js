@@ -12,6 +12,7 @@ if (fs.existsSync("./.env")) {
 const port = process.env.PORT || 3000;
 
 const { buildChartsData } = require("./faceitCharts");
+const { buffer } = require("node:stream/consumers");
 
 app.set("view engine", "ejs");
 app.set("views", "./views");
@@ -178,6 +179,7 @@ app.get("/steam/:steamid", async (req, res) => {
 });
 
 app.get("/faceit/:steamid", async (req, res) => {
+  const faceitApiKey = Buffer.from(process.env.FACEIT_API_KEY_BASE64, 'base64').toString('utf8');
   const baseUrl = "https://open.faceit.com/data/v4";
   const steamid = req.params.steamid;
   const game = "cs2";
@@ -187,7 +189,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
+        Authorization: `Bearer ${faceitApiKey}`,
         Accept: "application/json",
       },
     },
@@ -199,7 +201,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
+        Authorization: `Bearer ${faceitApiKey}`,
         Accept: "application/json",
       },
     },
@@ -221,7 +223,7 @@ app.get("/faceit/:steamid", async (req, res) => {
     {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${process.env.FACEIT_API_KEY}`,
+        Authorization: `Bearer ${faceitApiKey}`,
         Accept: "application/json",
       },
     },
