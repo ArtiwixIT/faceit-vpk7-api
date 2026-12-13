@@ -26,24 +26,39 @@ app.get("/", (req, res) => {
 });
 
 app.post("/submit", async (req, res) => {
-  const steamLink = req.body.steamlink;
+  const steamLink = req.body.steamlink?.trim();
   const dataType = req.body.datatype;
 
-  const cleanUrl = steamLink.replace(/\/+$/, "");
-  const result = cleanUrl.slice(cleanUrl.lastIndexOf("/") + 1);
+  if (!steamLink) {
+    return res.status(400).json({ error: "Steam link or ID is required." });
+  }
+
+  const result = steamLink.replace(/\/+$/, "").split("/").pop();
 
   let steamid = "";
-  const isSteamId64 = /^7656119\d{10}$/.test(result);
 
-  if (isSteamId64) {
+  if (/^\d+$/.test(result)) {
+    // Reject numbers that aren't valid SteamID64s
+    if (!/^7656119\d{10}$/.test(result)) {
+      return res.status(400).json({ error: "Invalid SteamID64." });
+    }
+
     steamid = result;
   } else {
+    // Custom profile name, e.g. iam_pancakes
     const baseUrl =
       "https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1";
+
     const response = await fetch(
-      `${baseUrl}/?key=${process.env.STEAM_API_KEY}&vanityurl=${result}`,
+      `${baseUrl}/?key=${process.env.STEAM_API_KEY}&vanityurl=${encodeURIComponent(result)}`,
     );
+
     const data = await response.json();
+
+    if (data.response?.success !== 1) {
+      return res.status(404).json({ error: "Steam user not found." });
+    }
+
     steamid = data.response.steamid;
   }
 
@@ -179,7 +194,10 @@ app.get("/steam/:steamid", async (req, res) => {
 });
 
 app.get("/faceit/:steamid", async (req, res) => {
-  const faceitApiKey = Buffer.from(process.env.FACEIT_API_KEY_BASE64, 'base64').toString('utf8');
+  const faceitApiKey = Buffer.from(
+    process.env.FACEIT_API_KEY_BASE64,
+    "base64",
+  ).toString("utf8");
   const baseUrl = "https://open.faceit.com/data/v4";
   const steamid = req.params.steamid;
   const game = "cs2";
