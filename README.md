@@ -1,29 +1,24 @@
-# Steam and FACEIT stats checker
+# Веб-сервис (Steam & FACEIT Analytics API)
 
-## This app helps to view stats regarding Steam and/or FACEIT profiles
+## Этот сервис поможет просмотреть статистику по аккаунту Steam и/или FACEIT
 
-How to use:
-1. input a Steam profile URL
-2. choose the service you want to check (Steam/FACEIT)
-3. press search
-4. get redirected to stat page
-5. look through the stat page
+Как пользоваться:
+1. Введите ссылку на профиль Steam;
+2. Выберите аккаунт, статистику по которому вы желаете просмотреть (Steam/FACEIT);
+3. Нажмите кнопку формы search;
+4. Ожидайте загрузки страницы со статистикой;
+5. Просмотрите загруженную статистику.
 
-This app uses the following stack:
-- NodeJS
-- ExpressJS
-- EJS
-- Chart.js
-
-To boot the server you can use following command prompt:
-` npx nodemon app.js `
-
-This will allow for a redeploy whenever you update the source files
+Это приложение было создано на основе следующего стека:
+- NodeJS;
+- ExpressJS;
+- EJS;
+- Chart.js;
+- Swagger UI.
 
 ---
 
-
-# Документация веб-сервиса (Steam & FACEIT Analytics API)
+# Документация проекта
 
 ## 1. Название и основное назначение веб-сервиса
 **Steam and FACEIT stats checker (Steam & FACEIT Analytics API)** — веб-сервис для автоматизированного сбора, аналитической обработки и визуализации открытой игровой статистики пользователей платформ **Steam** и **FACEIT (Counter-Strike 2)**.
@@ -51,7 +46,7 @@ This will allow for a redeploy whenever you update the source files
 * общее количество часов, проведённых в недавних играх;
 * соотношение часов, проведённых в недавних играх;
 * количество общих достижений в недавних играх;
-* количество полученных достижений в недавних играх. 
+* количество полученных достижений в недавних играх.
 **Аналитика CS2 на базе FACEIT (`GET /faceit/:steamid`)** 
 Выгрузка рейтинга ELO, уровня мастерства, общей статистики за всё время, истории последних 10 матчей и расчёт производных показателей:
 * **Процент игр с положительным K/D (K/D ≥ 1.0)** — стабильность игрока на дистанции из 10 матчей, в какой доле игр количество его убийств было больше или равно количеству смертей;
