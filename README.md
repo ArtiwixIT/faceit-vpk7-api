@@ -46,14 +46,16 @@
 - Если пользователь не задавал Custom URL на профиль:
 
    ```
-   https://steamcommunity.com/profiles/76561199384290827
+   https://steamcommunity.com/profiles/76561198261011518
    ```
+   Здесь индентификатор - 76561198261011518.
 
 - Если пользователь задавал Custom URL на профиль:
 
    ```
-   https://steamcommunity.com/id/big____boss/
+   https://steamcommunity.com/id/fogopq/
    ```
+   Здесь идентификатор заложен под Custom URL "fogopq". Он переводится в 76561198261011518.
 
 **Аналитика профиля Steam (`GET /steam/:steamid`):** Получение базовых сведений об аккаунте:
 
