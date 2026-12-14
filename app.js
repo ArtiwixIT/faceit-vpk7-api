@@ -1,8 +1,33 @@
 const express = require("express");
+
+const swaggerUi = require("swagger-ui-express");
+const swaggerJsdoc = require("swagger-jsdoc");
+
+const swaggerOptions = {
+  definition: {
+    openapi: "3.0.0",
+    info: {
+      title: "Steam and FACEIT stats checker",
+      version: "1.0.0",
+      description: "Веб-API для сбора статистики Steam и CS2 (FACEIT), расчёта производных метрик и визуализации данных",
+    },
+    servers: [
+      {
+        url: "http://localhost:3000",
+        description: "Локальный сервер",
+      },
+      {
+        url: "https://steamfaceitstats-fogopq.msk1.amvera.tech/",
+        description: "Облачный сервер Amvera",
+      },
+    ],
+  },
+  apis: ["./app.js"],
+};
+
 const path = require("path");
 const app = express();
 const fs = require("fs");
-// const port = 3000;
 
 if (fs.existsSync("./.env")) {
   const { loadEnvFile } = require("node:process");
@@ -12,7 +37,7 @@ if (fs.existsSync("./.env")) {
 const port = process.env.PORT || 3000;
 
 const { buildChartsData } = require("./faceitCharts");
-const { buffer } = require("node:stream/consumers");
+// const { buffer } = require("node:stream/consumers");
 
 app.set("view engine", "ejs");
 app.set("views", "./views");
@@ -21,10 +46,49 @@ app.use(express.static("public"));
 
 app.use(express.static(path.join(__dirname, "styles")));
 
+const swaggerDocs = swaggerJsdoc(swaggerOptions);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+/**
+ * @swagger
+ * /:
+ *   get:
+ *     summary: Главная страница веб-сервиса
+ *     description: Возвращает HTML-форму для ввода ссылки на профиль Steam и выбора сервиса (Steam или FACEIT).
+ *     responses:
+ *       200:
+ *         description: HTML-форма успешно загружена
+ */
 app.get("/", (req, res) => {
   res.render("index");
 });
 
+/**
+ * @swagger
+ * /submit:
+ *   post:
+ *     summary: Обработка ссылки Steam и маршрутизация
+ *     description: Извлекает SteamID64 из ссылки (преобразуя Vanity URL через Steam API при необходимости) и перенаправляет на нужный раздел.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - steamlink
+ *               - datatype
+ *             properties:
+ *               steamlink:
+ *                 type: string
+ *                 example: https://steamcommunity.com
+ *               datatype:
+ *                 type: string
+ *                 enum: [steam, faceit]
+ *     responses:
+ *       302:
+ *         description: Перенаправление на /steam/{steamid} или /faceit/{steamid}
+ */
 app.post("/submit", async (req, res) => {
   const steamLink = req.body.steamlink?.trim();
   const dataType = req.body.datatype;
@@ -70,6 +134,23 @@ app.post("/submit", async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /steam/{steamid}:
+ *   get:
+ *     summary: Получение статистики профиля Steam
+ *     description: Запрашивает сводную информацию профиля, друзей, библиотеку игр, недавнюю активность и достижения из Steam Web API.
+ *     parameters:
+ *       - in: path
+ *         name: steamid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: 76561198847579679
+ *     responses:
+ *       200:
+ *         description: Страница со статистикой пользователя Steam
+ */
 app.get("/steam/:steamid", async (req, res) => {
   const steamid = req.params.steamid;
   const baseUrl =
@@ -193,6 +274,23 @@ app.get("/steam/:steamid", async (req, res) => {
   });
 });
 
+/**
+ * @swagger
+ * /faceit/{steamid}:
+ *   get:
+ *     summary: Получение статистики CS2 (FACEIT) и расчёт метрик
+ *     description: Выгружает данные игрока из FACEIT Data API v4, рассчитывает игры с K/D ≥ 1 KPR, DPR, KAPR, лучшую карту за 10 матчей и данные для графиков Chart.js.
+ *     parameters:
+ *       - in: path
+ *         name: steamid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: 76561198847579679
+ *     responses:
+ *       200:
+ *         description: Страница с аналитикой FACEIT и графиками Chart.js
+ */
 app.get("/faceit/:steamid", async (req, res) => {
   const faceitApiKey = Buffer.from(
     process.env.FACEIT_API_KEY_BASE64,
@@ -359,5 +457,3 @@ app.get("/faceit/:steamid", async (req, res) => {
 app.listen(port, () => {
   console.log(`App is running on port http://localhost:${port}`);
 });
-
-// 76561198261011518
