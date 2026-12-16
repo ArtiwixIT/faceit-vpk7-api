@@ -3,25 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" type="text/css" href="/index.css">
   <title>Document</title>
 </head>
 <body>
-  <h1>Steam & FACEIT profile search</h1>
-  <form action="/submit" method="POST">
-    <label for="steamid">Your Steam profile link:</label>
-    <input type="text" id="steamlink" name="steamlink" required/>
-    <fieldset required>
-      <legend>Select data type</legend>
-      <div>
-        <input type="radio" id="steam" name="datatype" value="steam" required/>
-        <label for="steam">Steam</label>
+  <div class="container">
+    <h1>Steam and FACEIT profile search</h1>
+    <form action="/submit" method="POST">
+      <div class="container stretch">
+        <label for="steamid">Steam profile link:</label>
+        <input type="text" id="steamlink" name="steamlink" required/>
       </div>
-      <div>
-        <input type="radio" id="faceit" name="datatype" value="faceit" required/>
-        <label for="faceit">FACEIT</label>
-      </div>
-    </fieldset>
-    <button type="submit">Search</button>
-  </form>
+      <fieldset required>
+        <legend>Data type</legend>
+        <div>
+          <input type="radio" id="steam" name="datatype" value="steam" required/>
+          <label for="steam">Steam</label>
+        </div>
+        <div>
+          <input type="radio" id="faceit" name="datatype" value="faceit" required/>
+          <label for="faceit">FACEIT</label>
+        </div>
+      </fieldset>
+      <button type="submit">Search</button>
+    </form>
+  </div>
 </body>
 </html>
