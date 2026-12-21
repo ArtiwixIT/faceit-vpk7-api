@@ -1,5 +1,6 @@
 const express = require("express");
-
+const path = require("path");
+const fs = require("fs");
 const swaggerUi = require("swagger-ui-express");
 const swaggerJsdoc = require("swagger-jsdoc");
 
@@ -25,25 +26,19 @@ const swaggerOptions = {
   apis: ["./app.js"],
 };
 
-const path = require("path");
-const app = express();
-const fs = require("fs");
-
 if (fs.existsSync("./.env")) {
   const { loadEnvFile } = require("node:process");
   loadEnvFile("./.env");
 }
 
+const app = express();
 const port = process.env.PORT || 3000;
-
 const { buildChartsData } = require("./faceitCharts");
-// const { buffer } = require("node:stream/consumers");
 
 app.set("view engine", "ejs");
 app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
-
 app.use(express.static(path.join(__dirname, "styles")));
 
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
@@ -81,17 +76,13 @@ app.get("/", (req, res) => {
  *             properties:
  *               steamlink:
  *                 type: string
- *                 example: https://steamcommunity.com
- *               datatype:
- *                 type: string
- *                 enum: [steam, faceit]
+ *                 example: https://steamcommunity.com/id/ARTIWIX
  *     responses:
  *       302:
- *         description: Перенаправление на /steam/{steamid} или /faceit/{steamid}
+ *         description: Перенаправление на /faceit/{steamid}
  */
 app.post("/submit", async (req, res) => {
   const steamLink = req.body.steamlink?.trim();
-  const dataType = req.body.datatype;
 
   if (!steamLink) {
     return res.status(400).json({ error: "Steam link or ID is required." });
@@ -102,14 +93,12 @@ app.post("/submit", async (req, res) => {
   let steamid = "";
 
   if (/^\d+$/.test(result)) {
-    // Reject numbers that aren't valid SteamID64s
     if (!/^7656119\d{10}$/.test(result)) {
       return res.status(400).json({ error: "Invalid SteamID64." });
     }
 
     steamid = result;
   } else {
-    // Custom profile name, e.g. iam_pancakes
     const baseUrl =
       "https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1";
 
@@ -126,152 +115,7 @@ app.post("/submit", async (req, res) => {
     steamid = data.response.steamid;
   }
 
-  switch (dataType) {
-    case "steam":
-      return res.redirect(`/steam/${steamid}`);
-    case "faceit":
-      return res.redirect(`/faceit/${steamid}`);
-  }
-});
-
-/**
- * @swagger
- * /steam/{steamid}:
- *   get:
- *     summary: Получение статистики профиля Steam
- *     description: Запрашивает сводную информацию профиля, друзей, библиотеку игр, недавнюю активность и достижения из Steam Web API.
- *     parameters:
- *       - in: path
- *         name: steamid
- *         required: true
- *         schema:
- *           type: string
- *         example: 76561198847579679
- *     responses:
- *       200:
- *         description: Страница со статистикой пользователя Steam
- */
-app.get("/steam/:steamid", async (req, res) => {
-  const steamid = req.params.steamid;
-  const baseUrl =
-    "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002";
-
-  const getBase = await fetch(
-    `${baseUrl}/?key=${process.env.STEAM_API_KEY}&steamids=${steamid}`,
-  );
-  const baseData = await getBase.json();
-  const player = baseData.response.players[0];
-
-  const variableData = {};
-  let realname = player.realname;
-  const timeCreated = new Date(player.timecreated * 1000);
-  const dateCreated = timeCreated.toISOString().split("T")[0];
-  if (player.realname) {
-    variableData.realname = realname;
-  }
-
-  // friends amount
-  const friendsUrl =
-    "https://api.steampowered.com/ISteamUser/GetFriendList/v0001";
-  const getFriends = await fetch(
-    `${friendsUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&relationship=friend`,
-  );
-  const friendsData = await getFriends.json();
-  let friendAmount;
-  if (Object.keys(friendsData).length != 0)
-    variableData.friendAmount = friendsData.friendslist.friends.length;
-
-  // games amount
-  const gamesUrl =
-    "https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001";
-  const getGames = await fetch(
-    `${gamesUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`,
-  );
-  const gamesData = await getGames.json();
-  const gameAmount = gamesData.response.game_count;
-
-  // recent games
-  const recentUrl =
-    "https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v0001";
-  const getRecent = await fetch(
-    `${recentUrl}/?key=${process.env.STEAM_API_KEY}&steamid=${steamid}&format=json`,
-  );
-  const recentData = await getRecent.json();
-
-  let recentTotal;
-  let recentGames;
-  let recentPlaytimeTotal = 0;
-  let chartData;
-  let achiID = [];
-  let achievements;
-  if (Object.keys(recentData.response).length === 0) {
-    recentTotal = 0;
-    recentGames = [{ name: "No activity", img_icon_url: "abc" }];
-    chartData = { name: "No activity", hours: 0 };
-  } else {
-    recentTotal = recentData.response.total_count;
-    recentGames = recentData.response.games;
-    //console.log(recentGames);
-    recentGames.forEach((game) => {
-      recentPlaytimeTotal += game.playtime_2weeks;
-      achiID.push(game.appid);
-      //game.appid
-    });
-    //console.log(achiID);
-    chartData = recentGames.map((game) => ({
-      name: game.name,
-      hours: Number((game.playtime_2weeks / 60).toFixed(1)),
-    }));
-    //console.log(recentPieChart);
-    recentPlaytimeTotal = (recentPlaytimeTotal / 60).toFixed(1);
-
-    achievements = await Promise.all(
-      achiID.map(async (achi) => {
-        const achiUrl =
-          "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v0001/";
-
-        const response = await fetch(
-          `${achiUrl}?appid=${achi}&key=${process.env.STEAM_API_KEY}&steamid=${steamid}`,
-        );
-
-        const data = await response.json();
-        const stats = data.playerstats;
-
-        console.log("App:", achi, "| Success:", stats.success);
-
-        if (stats.success !== true) {
-          return {
-            game: stats.gameName ?? `App ${achi}`,
-            unlocked: 0,
-            total: 0,
-          };
-        }
-
-        const achiArray = stats.achievements ?? [];
-
-        return {
-          game: stats.gameName,
-          unlocked: achiArray.filter((a) => a.achieved === 1).length,
-          total: achiArray.length,
-        };
-      }),
-    );
-
-    console.log(achievements);
-  }
-
-  res.render("steam", {
-    variableData: variableData,
-    nickname: player.personaname,
-    avatarUrl: player.avatarfull,
-    dateCreated: dateCreated,
-    gameAmount: gameAmount,
-    recentTotal: recentTotal,
-    recentGames: recentGames,
-    recentPlaytimeTotal: recentPlaytimeTotal,
-    chartData: chartData,
-    achievements: achievements,
-  });
+  return res.redirect(`/faceit/${steamid}`);
 });
 
 /**
@@ -292,10 +136,7 @@ app.get("/steam/:steamid", async (req, res) => {
  *         description: Страница с аналитикой FACEIT и графиками Chart.js
  */
 app.get("/faceit/:steamid", async (req, res) => {
-  const faceitApiKey = Buffer.from(
-    process.env.FACEIT_API_KEY_BASE64,
-    "base64",
-  ).toString("utf8");
+  const faceitApiKey = process.env.FACEIT_API_KEY;
   const baseUrl = "https://open.faceit.com/data/v4";
   const steamid = req.params.steamid;
   const game = "cs2";
